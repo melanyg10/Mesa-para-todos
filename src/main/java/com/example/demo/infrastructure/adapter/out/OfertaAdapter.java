@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Repository
 public class OfertaAdapter implements OfertaRepositoryPort {
@@ -135,5 +136,15 @@ public class OfertaAdapter implements OfertaRepositoryPort {
                                 entidad.getRecogidaDesde(),
                                 entidad.getRecogidaHasta(),
                                 entidad.getEstado());
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Oferta> buscarPorRestauranteId(Long restauranteId) {
+                return ofertaRepository
+                                .findByRestaurante_IdOrderByIdDesc(restauranteId)
+                                .stream()
+                                .map(this::convertirADominio)
+                                .collect(Collectors.toList());
         }
 }

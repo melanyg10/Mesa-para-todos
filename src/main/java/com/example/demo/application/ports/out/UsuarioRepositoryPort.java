@@ -6,5 +6,7 @@ public interface UsuarioRepositoryPort {
 
     Usuario buscarPorId(Long id);
 
+    Usuario buscarPorCorreo(String correo);
+
     Usuario guardar(Usuario usuario);
 }

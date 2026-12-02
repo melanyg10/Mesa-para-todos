@@ -8,7 +8,8 @@ import com.example.demo.domain.Reserva;
 import com.example.demo.domain.Usuario;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Repository
 public class ReservaAdapter implements ReservaRepositoryPort {
@@ -95,5 +96,15 @@ public class ReservaAdapter implements ReservaRepositoryPort {
                                 entidad.getExpiraEn(),
                                 entidad.getEstado());
 
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Reserva> buscarPorUsuarioId(Long usuarioId) {
+                return reservaRepository
+                                .findByUsuario_IdOrderByCreadaEnDesc(usuarioId)
+                                .stream()
+                                .map(this::convertirADominio)
+                                .collect(Collectors.toList());
         }
 }

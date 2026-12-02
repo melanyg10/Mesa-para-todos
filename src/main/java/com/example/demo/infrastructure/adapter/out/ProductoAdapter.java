@@ -4,6 +4,8 @@ import com.example.demo.application.ports.out.ProductoRepositoryPort;
 import com.example.demo.domain.Producto;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Repository
 public class ProductoAdapter implements ProductoRepositoryPort {
@@ -47,5 +49,18 @@ public class ProductoAdapter implements ProductoRepositoryPort {
                 guardada.getNombre(),
                 guardada.getCategoria(),
                 guardada.getDescripcion());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Producto> listarTodos() {
+        return productoRepository.findAll()
+                .stream()
+                .map(entidad -> new Producto(
+                        entidad.getId(),
+                        entidad.getNombre(),
+                        entidad.getCategoria(),
+                        entidad.getDescripcion()))
+                .collect(Collectors.toList());
     }
 }

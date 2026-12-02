@@ -13,4 +13,6 @@ public interface OfertaRepository extends JpaRepository<OfertaEntity, Long> {
             LocalDateTime venceEn,
             LocalDateTime recogidaHasta);
 
+    List<OfertaEntity> findByRestaurante_IdOrderByIdDesc(Long restauranteId);
+
 }

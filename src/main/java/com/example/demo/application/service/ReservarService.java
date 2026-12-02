@@ -1,6 +1,7 @@
 package com.example.demo.application.service;
 
 import com.example.demo.application.ports.out.UsuarioRepositoryPort;
+import com.example.demo.application.exception.AccesoDenegadoException;
 import com.example.demo.domain.Usuario;
 import com.example.demo.application.ports.in.ReservarUseCase;
 import com.example.demo.application.ports.out.OfertaRepositoryPort;
@@ -32,7 +33,7 @@ public class ReservarService implements ReservarUseCase {
     @Transactional
     public Reserva reservar(
             Long ofertaId,
-            Long usuarioId,
+            String correoUsuario,
             int cantidad) {
         Oferta oferta = ofertaRepository.buscarPorId(ofertaId);
 
@@ -40,10 +41,13 @@ public class ReservarService implements ReservarUseCase {
             throw new IllegalArgumentException("No se encontró la oferta");
         }
 
-        Usuario usuario = usuarioRepository.buscarPorId(usuarioId);
+        Usuario usuario = usuarioRepository.buscarPorCorreo(correoUsuario);
 
-        if (usuario == null) {
-            throw new IllegalArgumentException("No se encontró el usuario");
+        if (usuario == null || !usuario.isActivo()
+                || (usuario.getRol() != Usuario.Rol.COMPRADOR
+                && usuario.getRol() != Usuario.Rol.FUNDACION)) {
+            throw new AccesoDenegadoException(
+                    "Solo compradores y fundaciones pueden reservar");
         }
 
         LocalDateTime creadaEn = LocalDateTime.now(

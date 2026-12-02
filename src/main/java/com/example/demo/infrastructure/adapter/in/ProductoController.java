@@ -10,6 +10,9 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import com.example.demo.application.ports.in.ListarProductosUseCase;
+import java.util.List;
+import org.springframework.web.bind.annotation.GetMapping;
 
 @Controller
 @ResponseBody
@@ -17,9 +20,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 public class ProductoController {
 
     private final CrearProductoUseCase crearProductoUseCase;
+    private final ListarProductosUseCase listarProductosUseCase;
 
-    public ProductoController(CrearProductoUseCase crearProductoUseCase) {
+    public ProductoController(
+            CrearProductoUseCase crearProductoUseCase,
+            ListarProductosUseCase listarProductosUseCase) {
         this.crearProductoUseCase = crearProductoUseCase;
+        this.listarProductosUseCase = listarProductosUseCase;
     }
 
     @PostMapping
@@ -29,5 +36,10 @@ public class ProductoController {
                 request.getNombre(),
                 request.getCategoria(),
                 request.getDescripcion());
+    }
+
+    @GetMapping
+    public List<Producto> listarTodos() {
+        return listarProductosUseCase.listarTodos();
     }
 }

@@ -204,6 +204,15 @@ public class Oferta {
         }
     }
 
+    public void retirar() {
+        if (estado != Estado.BORRADOR && estado != Estado.PUBLICADA) {
+            throw new IllegalStateException(
+                    "Solo se puede retirar una oferta en borrador o publicada");
+        }
+
+        estado = Estado.RETIRADA;
+    }
+
     public Long getId() {
         return id;
     }

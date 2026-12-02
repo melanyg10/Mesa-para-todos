@@ -10,9 +10,6 @@ import java.time.LocalDateTime;
 public class CrearOfertaRequest {
 
     @NotNull
-    private Long restauranteId;
-
-    @NotNull
     private Long productoId;
 
     @Positive
@@ -35,14 +32,6 @@ public class CrearOfertaRequest {
     private LocalDateTime recogidaHasta;
 
     public CrearOfertaRequest() {
-    }
-
-    public Long getRestauranteId() {
-        return restauranteId;
-    }
-
-    public void setRestauranteId(Long restauranteId) {
-        this.restauranteId = restauranteId;
     }
 
     public Long getProductoId() {

@@ -4,9 +4,12 @@ import com.example.demo.application.ports.in.CrearOfertaUseCase;
 import com.example.demo.application.ports.out.OfertaRepositoryPort;
 import com.example.demo.application.ports.out.ProductoRepositoryPort;
 import com.example.demo.application.ports.out.RestauranteRepositoryPort;
+import com.example.demo.application.ports.out.UsuarioRepositoryPort;
+import com.example.demo.application.exception.AccesoDenegadoException;
 import com.example.demo.domain.Oferta;
 import com.example.demo.domain.Producto;
 import com.example.demo.domain.Restaurante;
+import com.example.demo.domain.Usuario;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import org.springframework.stereotype.Service;
@@ -18,20 +21,23 @@ public class CrearOfertaService implements CrearOfertaUseCase {
     private final OfertaRepositoryPort ofertaRepository;
     private final RestauranteRepositoryPort restauranteRepository;
     private final ProductoRepositoryPort productoRepository;
+    private final UsuarioRepositoryPort usuarioRepository;
 
     public CrearOfertaService(
             OfertaRepositoryPort ofertaRepository,
             RestauranteRepositoryPort restauranteRepository,
-            ProductoRepositoryPort productoRepository) {
+            ProductoRepositoryPort productoRepository,
+            UsuarioRepositoryPort usuarioRepository) {
         this.ofertaRepository = ofertaRepository;
         this.restauranteRepository = restauranteRepository;
         this.productoRepository = productoRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Override
     @Transactional
     public Oferta crear(
-            Long restauranteId,
+            String correoUsuario,
             Long productoId,
             int cantidadInicial,
             String unidad,
@@ -39,9 +45,11 @@ public class CrearOfertaService implements CrearOfertaUseCase {
             LocalDateTime venceEn,
             LocalDateTime recogidaDesde,
             LocalDateTime recogidaHasta) {
-        if (restauranteId == null) {
-            throw new IllegalArgumentException(
-                    "El ID del restaurante es obligatorio");
+        Usuario usuario = usuarioRepository.buscarPorCorreo(correoUsuario);
+        if (usuario == null || !usuario.isActivo()
+                || usuario.getRol() != Usuario.Rol.RESTAURANTE) {
+            throw new AccesoDenegadoException(
+                    "Solo un restaurante puede crear ofertas");
         }
 
         if (productoId == null) {
@@ -49,12 +57,12 @@ public class CrearOfertaService implements CrearOfertaUseCase {
                     "El ID del producto es obligatorio");
         }
 
-        Restaurante restaurante =
-                restauranteRepository.buscarPorId(restauranteId);
+        Restaurante restaurante = restauranteRepository
+                .buscarPorUsuarioId(usuario.getId());
 
         if (restaurante == null) {
-            throw new IllegalArgumentException(
-                    "No se encontró el restaurante");
+            throw new AccesoDenegadoException(
+                    "La cuenta no tiene un restaurante asociado");
         }
 
         Producto producto = productoRepository.buscarPorId(productoId);

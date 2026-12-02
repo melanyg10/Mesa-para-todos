@@ -5,5 +5,5 @@ import java.time.LocalDateTime;
 
 public interface PublicarOfertaUseCase {
 
-    Oferta publicar(Long ofertaId, LocalDateTime ahora);
+    Oferta publicar(Long ofertaId, String correoUsuario, LocalDateTime ahora);
 }

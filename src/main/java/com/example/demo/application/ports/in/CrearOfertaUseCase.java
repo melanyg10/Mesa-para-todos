@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
 public interface CrearOfertaUseCase {
 
     Oferta crear(
-            Long restauranteId,
+            String correoUsuario,
             Long productoId,
             int cantidadInicial,
             String unidad,
