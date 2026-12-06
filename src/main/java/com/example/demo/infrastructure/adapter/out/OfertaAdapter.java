@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Repository
 public class OfertaAdapter implements OfertaRepositoryPort {
@@ -94,6 +95,23 @@ public class OfertaAdapter implements OfertaRepositoryPort {
 
         }
 
+        @Override
+        @Transactional(readOnly = true)
+        public List<Oferta> buscarPublicadasVencidas(LocalDateTime ahora) {
+                if (ahora == null) {
+                        throw new IllegalArgumentException(
+                                        "La fecha actual es obligatoria");
+                }
+
+                return ofertaRepository
+                                .findByEstadoInAndVenceEnLessThanEqualOrderByVenceEnAsc(
+                                                List.of(Oferta.Estado.PUBLICADA, Oferta.Estado.AGOTADA),
+                                                ahora)
+                                .stream()
+                                .map(this::convertirADominio)
+                                .collect(Collectors.toList());
+        }
+
         private Oferta convertirADominio(OfertaEntity entidad) {
                 RestauranteEntity restauranteEntidad = entidad.getRestaurante();
                 UsuarioEntity usuarioEntidad = restauranteEntidad.getUsuario();
@@ -135,5 +153,15 @@ public class OfertaAdapter implements OfertaRepositoryPort {
                                 entidad.getRecogidaDesde(),
                                 entidad.getRecogidaHasta(),
                                 entidad.getEstado());
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Oferta> buscarPorRestauranteId(Long restauranteId) {
+                return ofertaRepository
+                                .findByRestaurante_IdOrderByIdDesc(restauranteId)
+                                .stream()
+                                .map(this::convertirADominio)
+                                .collect(Collectors.toList());
         }
 }

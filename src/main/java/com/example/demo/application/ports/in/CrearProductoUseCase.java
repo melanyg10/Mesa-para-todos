@@ -5,6 +5,7 @@ import com.example.demo.domain.Producto;
 public interface CrearProductoUseCase {
 
     Producto crear(
+        String correoUsuario,
         String nombre,
         Producto.Categoria categoria,
         String descripcion);    

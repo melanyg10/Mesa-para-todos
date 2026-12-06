@@ -8,7 +8,9 @@ import com.example.demo.domain.Reserva;
 import com.example.demo.domain.Usuario;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
-
+import java.util.List;
+import java.time.LocalDateTime;
+import java.util.stream.Collectors;
 
 @Repository
 public class ReservaAdapter implements ReservaRepositoryPort {
@@ -33,9 +35,9 @@ public class ReservaAdapter implements ReservaRepositoryPort {
         }
 
         @Override
-        @Transactional(readOnly = true)
+    @Transactional
         public Reserva buscarPorId(Long id) {
-                ReservaEntity entidad = reservaRepository.findById(id).orElse(null);
+                ReservaEntity entidad = reservaRepository.findByIdForUpdate(id).orElse(null);
 
                 if (entidad == null) {
                         return null;
@@ -96,4 +98,34 @@ public class ReservaAdapter implements ReservaRepositoryPort {
                                 entidad.getEstado());
 
         }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Reserva> buscarPorUsuarioId(Long usuarioId) {
+                return reservaRepository
+                                .findByUsuario_IdOrderByCreadaEnDesc(usuarioId)
+                                .stream()
+                                .map(this::convertirADominio)
+                                .collect(Collectors.toList());
+        }
+
+        @Override
+        @Transactional(readOnly = true)
+        public List<Reserva> buscarPorRestauranteId(Long restauranteId) {
+                return reservaRepository
+                                .findByOferta_Restaurante_IdOrderByCreadaEnDesc(restauranteId)
+                                .stream()
+                                .map(this::convertirADominio)
+                                .collect(Collectors.toList());
+        }
+
+    @Override
+    @Transactional
+    public List<Long> buscarIdsConfirmadasVencidas(LocalDateTime hasta) {
+        return reservaRepository
+                .findConfirmadasVencidasForUpdate(Reserva.Estado.CONFIRMADA, hasta)
+                .stream()
+                .map(ReservaEntity::getId)
+                .collect(Collectors.toList());
+    }
 }

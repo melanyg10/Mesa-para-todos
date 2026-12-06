@@ -7,6 +7,6 @@ public interface ReservarUseCase {
 
     Reserva reservar(
             Long ofertaId,
-            Long usuarioId,
+            String correoUsuario,
             int cantidad);
 }

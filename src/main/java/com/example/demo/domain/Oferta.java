@@ -127,6 +127,11 @@ public class Oferta {
                     "No se puede publicar una oferta vencida");
         }
 
+        if (!recogidaHasta.isAfter(ahora)) {
+            throw new IllegalStateException(
+                    "No se puede publicar una oferta cuya recogida ya terminó");
+        }
+
         if (estado != Estado.BORRADOR) {
             throw new IllegalStateException(
                     "Solo se puede publicar una oferta en borrador");
@@ -196,11 +201,31 @@ public class Oferta {
             return;
         }
 
-        if (!venceEn.isAfter(ahora)
-                || !recogidaHasta.isAfter(ahora)) {
+        if (!venceEn.isAfter(ahora)) {
             estado = Estado.VENCIDA;
         } else if (estado == Estado.AGOTADA && cantidadDisponible > 0) {
             estado = Estado.PUBLICADA;
+        }
+    }
+
+    public void retirar() {
+        if (estado != Estado.BORRADOR && estado != Estado.PUBLICADA) {
+            throw new IllegalStateException(
+                    "Solo se puede retirar una oferta en borrador o publicada");
+        }
+
+        estado = Estado.RETIRADA;
+    }
+
+    public void marcarVencidaSiCorresponde(LocalDateTime ahora) {
+        if (ahora == null) {
+            throw new IllegalArgumentException(
+                    "La fecha actual es obligatoria");
+        }
+
+        if ((estado == Estado.PUBLICADA || estado == Estado.AGOTADA)
+                && !venceEn.isAfter(ahora)) {
+            estado = Estado.VENCIDA;
         }
     }
 

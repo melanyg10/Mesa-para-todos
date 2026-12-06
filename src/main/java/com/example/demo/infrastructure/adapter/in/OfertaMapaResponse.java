@@ -21,6 +21,7 @@ public class OfertaMapaResponse {
     private final LocalDateTime venceEn;
     private final LocalDateTime recogidaDesde;
     private final LocalDateTime recogidaHasta;
+    private final String estado;
 
     public OfertaMapaResponse(
             Long ofertaId,
@@ -37,7 +38,8 @@ public class OfertaMapaResponse {
             BigDecimal precioUnitario,
             LocalDateTime venceEn,
             LocalDateTime recogidaDesde,
-            LocalDateTime recogidaHasta) {
+            LocalDateTime recogidaHasta,
+            String estado) {
         this.ofertaId = ofertaId;
         this.restauranteId = restauranteId;
         this.restauranteNombre = restauranteNombre;
@@ -53,6 +55,8 @@ public class OfertaMapaResponse {
         this.venceEn = venceEn;
         this.recogidaDesde = recogidaDesde;
         this.recogidaHasta = recogidaHasta;
+        this.estado = estado;
+
     }
 
     public static OfertaMapaResponse desde(Oferta oferta) {
@@ -71,7 +75,8 @@ public class OfertaMapaResponse {
                 oferta.getPrecioUnitario(),
                 oferta.getVenceEn(),
                 oferta.getRecogidaDesde(),
-                oferta.getRecogidaHasta());
+                oferta.getRecogidaHasta(),
+                oferta.getEstado().name());
     }
 
     public Long getOfertaId() {
@@ -133,4 +138,8 @@ public class OfertaMapaResponse {
     public LocalDateTime getRecogidaHasta() {
         return recogidaHasta;
     }
+
+    public String getEstado() {
+    return estado;
+}
 }

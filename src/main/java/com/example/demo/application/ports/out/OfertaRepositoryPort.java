@@ -11,6 +11,10 @@ public interface OfertaRepositoryPort {
     Oferta guardar(Oferta oferta);
 
     List<Oferta> buscarDisponibles(LocalDateTime ahora);
+
+    List<Oferta> buscarPublicadasVencidas(LocalDateTime ahora);
+
+    List<Oferta> buscarPorRestauranteId(Long restauranteId);
 }
     
 

@@ -7,5 +7,9 @@ import java.util.List;
 public interface ListarOfertasUseCase {
 
     List<Oferta> listar(LocalDateTime ahora);
+
+    List<Oferta> listarPorRestaurante(Long restauranteId, String correoUsuario);
+
+    List<Oferta> listarPorUsuario(String correoUsuario);
     
 }

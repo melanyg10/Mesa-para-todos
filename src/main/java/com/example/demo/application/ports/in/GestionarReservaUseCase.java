@@ -6,8 +6,12 @@ import java.time.LocalDateTime;
 
 public interface GestionarReservaUseCase {
 
-     Reserva cancelar(Long reservaId, LocalDateTime ahora);
+     Reserva cancelar(Long reservaId, String correoUsuario, LocalDateTime ahora);
 
-     Reserva expirar(Long reservaId, LocalDateTime ahora);
+     Reserva expirar(Long reservaId, String correoUsuario, LocalDateTime ahora);
+
+     void expirarVencidas(LocalDateTime ahora);
+
+     Reserva marcarComoEntregada(Long reservaId, String correoUsuario);
     
 }

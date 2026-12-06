@@ -45,6 +45,27 @@ public class RestauranteAdapter implements RestauranteRepositoryPort {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Restaurante buscarPorUsuarioId(Long usuarioId) {
+        RestauranteEntity entidad = restauranteRepository
+                .findByUsuario_Id(usuarioId);
+
+        if (entidad == null) {
+            return null;
+        }
+
+        return new Restaurante(
+                entidad.getId(),
+                usuarioRepositoryPort.buscarPorId(
+                        entidad.getUsuario().getId()),
+                entidad.getNombre(),
+                entidad.getDireccion(),
+                entidad.getTelefono(),
+                entidad.getLatitud(),
+                entidad.getLongitud());
+    }
+
+    @Override
     @Transactional
     public Restaurante guardar(Restaurante restaurante) {
         UsuarioEntity usuarioEntidad = usuarioJpaRepository

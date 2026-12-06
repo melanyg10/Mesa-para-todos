@@ -1,14 +1,15 @@
 package com.example.demo.application.service;
 
 import com.example.demo.application.ports.in.RegistrarRestauranteUseCase;
+import com.example.demo.application.ports.out.GeocodificacionPort;
 import com.example.demo.application.ports.out.PasswordHasherPort;
 import com.example.demo.application.ports.out.RestauranteRepositoryPort;
 import com.example.demo.application.ports.out.UsuarioRepositoryPort;
 import com.example.demo.domain.Restaurante;
+import com.example.demo.domain.CoordenadasGeograficas;
 import com.example.demo.domain.Usuario;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import java.math.BigDecimal;
 
 @Service
 public class RegistrarRestauranteService
@@ -17,14 +18,17 @@ public class RegistrarRestauranteService
     private final PasswordHasherPort passwordHasher;
     private final UsuarioRepositoryPort usuarioRepository;
     private final RestauranteRepositoryPort restauranteRepository;
+    private final GeocodificacionPort geocodificacion;
 
     public RegistrarRestauranteService(
             PasswordHasherPort passwordHasher,
             UsuarioRepositoryPort usuarioRepository,
-            RestauranteRepositoryPort restauranteRepository) {
+            RestauranteRepositoryPort restauranteRepository,
+            GeocodificacionPort geocodificacion) {
         this.passwordHasher = passwordHasher;
         this.usuarioRepository = usuarioRepository;
         this.restauranteRepository = restauranteRepository;
+        this.geocodificacion = geocodificacion;
     }
 
     @Override
@@ -35,9 +39,11 @@ public class RegistrarRestauranteService
             String contrasena,
             String nombreRestaurante,
             String direccion,
-            String telefono,
-            BigDecimal latitud,
-            BigDecimal longitud) {
+            String telefono) {
+        CoordenadasGeograficas coordenadas = geocodificacion.geocodificarDireccion(direccion)
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No encontramos esa dirección. Revisa que incluya calle, ciudad y departamento."));
+
         String passwordHash = passwordHasher.hash(contrasena);
 
         Usuario usuario = new Usuario(
@@ -53,8 +59,8 @@ public class RegistrarRestauranteService
                 nombreRestaurante,
                 direccion,
                 telefono,
-                latitud,
-                longitud);
+                coordenadas.latitud(),
+                coordenadas.longitud());
 
         return restauranteRepository.guardar(restaurante);
     }

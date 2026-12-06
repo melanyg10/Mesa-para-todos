@@ -17,4 +17,9 @@ public class PasswordHasherAdapter implements PasswordHasherPort {
     public String hash(String password) {
         return passwordEncoder.encode(password);
     }
+
+    @Override
+    public boolean coincide(String password, String passwordHash) {
+        return passwordEncoder.matches(password, passwordHash);
+    }
 }

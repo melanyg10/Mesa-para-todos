@@ -12,6 +12,13 @@ public class ReservaResponse {
     private final LocalDateTime creadaEn;
     private final LocalDateTime expiraEn;
     private final String estado;
+    private final String productoNombre;
+    private final String restauranteNombre;
+    private final String direccion;
+    private final LocalDateTime recogidaDesde;
+    private final LocalDateTime recogidaHasta;
+    private final String nombreUsuario;
+    private final String correoUsuario;
 
     public ReservaResponse(
             Long reservaId,
@@ -20,7 +27,14 @@ public class ReservaResponse {
             int cantidad,
             LocalDateTime creadaEn,
             LocalDateTime expiraEn,
-            String estado) {
+            String estado,
+            String productoNombre,
+            String restauranteNombre,
+            String direccion,
+            LocalDateTime recogidaDesde,
+            LocalDateTime recogidaHasta,
+            String nombreUsuario,
+            String correoUsuario) {
         this.reservaId = reservaId;
         this.ofertaId = ofertaId;
         this.usuarioId = usuarioId;
@@ -28,6 +42,13 @@ public class ReservaResponse {
         this.creadaEn = creadaEn;
         this.expiraEn = expiraEn;
         this.estado = estado;
+        this.productoNombre = productoNombre;
+        this.restauranteNombre = restauranteNombre;
+        this.direccion = direccion;
+        this.recogidaDesde = recogidaDesde;
+        this.recogidaHasta = recogidaHasta;
+        this.nombreUsuario = nombreUsuario;
+        this.correoUsuario = correoUsuario;
     }
 
     public static ReservaResponse desde(Reserva reserva) {
@@ -38,7 +59,14 @@ public class ReservaResponse {
                 reserva.getCantidad(),
                 reserva.getCreadaEn(),
                 reserva.getExpiraEn(),
-                reserva.getEstado().name());
+                reserva.getEstado().name(),
+                reserva.getOferta().getProducto().getNombre(),
+                reserva.getOferta().getRestaurante().getNombre(),
+                reserva.getOferta().getRestaurante().getDireccion(),
+                reserva.getOferta().getRecogidaDesde(),
+                reserva.getOferta().getRecogidaHasta(),
+                reserva.getUsuario().getNombre(),
+                reserva.getUsuario().getCorreo());
     }
 
     public Long getReservaId() {
@@ -68,4 +96,18 @@ public class ReservaResponse {
     public String getEstado() {
         return estado;
     }
+
+    public String getProductoNombre() { return productoNombre; }
+
+    public String getRestauranteNombre() { return restauranteNombre; }
+
+    public String getDireccion() { return direccion; }
+
+    public LocalDateTime getRecogidaDesde() { return recogidaDesde; }
+
+    public LocalDateTime getRecogidaHasta() { return recogidaHasta; }
+
+    public String getNombreUsuario() { return nombreUsuario; }
+
+    public String getCorreoUsuario() { return correoUsuario; }
 }

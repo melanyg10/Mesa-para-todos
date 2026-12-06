@@ -4,14 +4,20 @@ import com.example.demo.application.ports.out.ProductoRepositoryPort;
 import com.example.demo.domain.Producto;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Repository
 public class ProductoAdapter implements ProductoRepositoryPort {
 
     private final ProductoRepository productoRepository;
+    private final OfertaRepository ofertaRepository;
 
-    public ProductoAdapter(ProductoRepository productoRepository) {
+    public ProductoAdapter(
+            ProductoRepository productoRepository,
+            OfertaRepository ofertaRepository) {
         this.productoRepository = productoRepository;
+        this.ofertaRepository = ofertaRepository;
     }
 
     @Override
@@ -47,5 +53,30 @@ public class ProductoAdapter implements ProductoRepositoryPort {
                 guardada.getNombre(),
                 guardada.getCategoria(),
                 guardada.getDescripcion());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Producto> listarTodos() {
+        return productoRepository.findAll()
+                .stream()
+                .map(entidad -> new Producto(
+                        entidad.getId(),
+                        entidad.getNombre(),
+                        entidad.getCategoria(),
+                        entidad.getDescripcion()))
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public boolean estaEnUso(Long id) {
+        return ofertaRepository.existsByProducto_Id(id);
+    }
+
+    @Override
+    @Transactional
+    public void eliminar(Long id) {
+        productoRepository.deleteById(id);
     }
 }

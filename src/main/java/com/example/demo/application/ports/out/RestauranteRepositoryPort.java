@@ -6,5 +6,7 @@ public interface RestauranteRepositoryPort {
 
     Restaurante buscarPorId(Long id);
 
+    Restaurante buscarPorUsuarioId(Long usuarioId);
+
     Restaurante guardar(Restaurante restaurante);
 }

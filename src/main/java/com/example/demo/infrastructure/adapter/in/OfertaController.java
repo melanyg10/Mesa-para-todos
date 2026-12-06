@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import com.example.demo.application.ports.in.RetirarOfertaUseCase;
+import org.springframework.security.core.Authentication;
 
 @Controller
 @ResponseBody
@@ -31,16 +34,19 @@ public class OfertaController {
     private final CrearOfertaUseCase crearOfertaUseCase;
     private final PublicarOfertaUseCase publicarOfertaUseCase;
     private final ReservarUseCase reservarUseCase;
+    private final RetirarOfertaUseCase retirarOfertaUseCase;
 
     public OfertaController(
             ListarOfertasUseCase listarOfertasUseCase,
             CrearOfertaUseCase crearOfertaUseCase,
             PublicarOfertaUseCase publicarOfertaUseCase,
-            ReservarUseCase reservarUseCase) {
+            ReservarUseCase reservarUseCase,
+            RetirarOfertaUseCase retirarOfertaUseCase) {
         this.listarOfertasUseCase = listarOfertasUseCase;
         this.crearOfertaUseCase = crearOfertaUseCase;
         this.publicarOfertaUseCase = publicarOfertaUseCase;
         this.reservarUseCase = reservarUseCase;
+        this.retirarOfertaUseCase = retirarOfertaUseCase;
     }
 
     @GetMapping("/disponibles")
@@ -61,9 +67,10 @@ public class OfertaController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public OfertaMapaResponse crear(
-            @Valid @RequestBody CrearOfertaRequest request) {
+            @Valid @RequestBody CrearOfertaRequest request,
+            Authentication autenticacion) {
         Oferta oferta = crearOfertaUseCase.crear(
-                request.getRestauranteId(),
+                autenticacion.getName(),
                 request.getProductoId(),
                 request.getCantidadInicial(),
                 request.getUnidad(),
@@ -76,11 +83,16 @@ public class OfertaController {
     }
 
     @PostMapping("/{id}/publicar")
-    public OfertaMapaResponse publicar(@PathVariable Long id) {
+    public OfertaMapaResponse publicar(
+            @PathVariable Long id,
+            Authentication autenticacion) {
         LocalDateTime ahora = LocalDateTime.now(
                 ZoneId.of("America/Bogota"));
 
-        Oferta oferta = publicarOfertaUseCase.publicar(id, ahora);
+        Oferta oferta = publicarOfertaUseCase.publicar(
+                id,
+                autenticacion.getName(),
+                ahora);
 
         return OfertaMapaResponse.desde(oferta);
     }
@@ -89,13 +101,42 @@ public class OfertaController {
     @ResponseStatus(HttpStatus.CREATED)
     public ReservaResponse reservar(
             @PathVariable("ofertaId") Long ofertaId,
-            @Valid @RequestBody CrearReservaRequest request) {
+            @Valid @RequestBody CrearReservaRequest request,
+            Authentication autenticacion) {
 
         Reserva reserva = reservarUseCase.reservar(
                 ofertaId,
-                request.getUsuarioId(),
+                autenticacion.getName(),
                 request.getCantidad());
 
         return ReservaResponse.desde(reserva);
+    }
+
+    @PostMapping("/{id}/retirar")
+    public OfertaMapaResponse retirar(
+            @PathVariable Long id,
+            Authentication autenticacion) {
+        Oferta oferta = retirarOfertaUseCase.retirar(
+                id,
+                autenticacion.getName());
+        return OfertaMapaResponse.desde(oferta);
+    }
+
+    @GetMapping("/restaurante/{restauranteId}")
+    public List<OfertaMapaResponse> listarPorRestaurante(
+            @PathVariable("restauranteId") Long restauranteId,
+            Authentication autenticacion) {
+        return listarOfertasUseCase.listarPorRestaurante(
+                restauranteId,
+                autenticacion.getName())
+                .stream()
+                .map(OfertaMapaResponse::desde)
+                .collect(Collectors.toList());
+    }
+
+    @GetMapping("/mis-ofertas")
+    public List<OfertaMapaResponse> listarMisOfertas(Authentication autenticacion) {
+        return listarOfertasUseCase.listarPorUsuario(autenticacion.getName())
+                .stream().map(OfertaMapaResponse::desde).collect(Collectors.toList());
     }
 }

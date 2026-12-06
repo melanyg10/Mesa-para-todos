@@ -1,12 +1,9 @@
 package com.example.demo.infrastructure.adapter.in;
 
-import jakarta.validation.constraints.DecimalMax;
-import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 
 public class RegistrarRestauranteRequest {
 
@@ -34,15 +31,8 @@ public class RegistrarRestauranteRequest {
     @Size(max = 30)
     private String telefono;
 
-    @NotNull
-    @DecimalMin("-90")
-    @DecimalMax("90")
-    private BigDecimal latitud;
-
-    @NotNull
-    @DecimalMin("-180")
-    @DecimalMax("180")
-    private BigDecimal longitud;
+    @AssertTrue(message = "Debes autorizar el uso de la dirección para ubicar el restaurante en el mapa")
+    private boolean aceptaUsoDireccion;
 
     public RegistrarRestauranteRequest() {
     }
@@ -95,19 +85,11 @@ public class RegistrarRestauranteRequest {
         this.telefono = telefono;
     }
 
-    public BigDecimal getLatitud() {
-        return latitud;
+    public boolean isAceptaUsoDireccion() {
+        return aceptaUsoDireccion;
     }
 
-    public void setLatitud(BigDecimal latitud) {
-        this.latitud = latitud;
-    }
-
-    public BigDecimal getLongitud() {
-        return longitud;
-    }
-
-    public void setLongitud(BigDecimal longitud) {
-        this.longitud = longitud;
+    public void setAceptaUsoDireccion(boolean aceptaUsoDireccion) {
+        this.aceptaUsoDireccion = aceptaUsoDireccion;
     }
 }
