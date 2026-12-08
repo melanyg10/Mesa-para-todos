@@ -7,10 +7,12 @@ import OfferMap from './components/OfferMap.jsx';
 import RestaurantDashboard from './components/RestaurantDashboard.jsx';
 import FoundationDashboard from './components/FoundationDashboard.jsx';
 import BuyerDashboard from './components/BuyerDashboard.jsx';
+import ProfileDialog from './components/ProfileDialog.jsx';
 import { ApiError } from './services/api.js';
 import { createAccount, signIn, signOut } from './services/authService.js';
 import { getAvailableOffers, reserveOffer } from './services/offerService.js';
 import { formatPrice } from './utils/formatters.js';
+import { categoryBadgeClass, categoryName } from './utils/categories.js';
 
 function readStoredUser() {
     try { return JSON.parse(sessionStorage.getItem('mesa-user') || 'null'); }
@@ -25,6 +27,7 @@ export default function App() {
     const [notice, setNotice] = useState(null);
     const [submittingOfferId, setSubmittingOfferId] = useState(null);
     const [user, setUser] = useState(readStoredUser);
+    const [profileOpen, setProfileOpen] = useState(false);
     const [loginOpen, setLoginOpen] = useState(false);
     const [authInitialMode, setAuthInitialMode] = useState('login');
     const [authInitialAccountType, setAuthInitialAccountType] = useState('comprador');
@@ -164,14 +167,32 @@ export default function App() {
 
     const canReserve = user && ['COMPRADOR', 'FUNDACION'].includes(user.rol);
 
+    function handleProfileSaved(profile) {
+        setUser((currentUser) => {
+            if (!currentUser) return currentUser;
+            const updatedUser = { ...currentUser, nombre: profile.nombre };
+            sessionStorage.setItem('mesa-user', JSON.stringify(updatedUser));
+            return updatedUser;
+        });
+    }
+
     if (user?.rol === 'RESTAURANTE') {
-        return <RestaurantDashboard user={user} onLogout={handleLogout} onSessionExpired={handleSessionExpired} />;
+        return <>
+            <RestaurantDashboard user={user} onLogout={handleLogout} onSessionExpired={handleSessionExpired} onOpenProfile={() => setProfileOpen(true)} />
+            <ProfileDialog open={profileOpen} user={user} onClose={() => setProfileOpen(false)} onSessionExpired={handleSessionExpired} onSaved={handleProfileSaved} />
+        </>;
     }
     if (user?.rol === 'FUNDACION') {
-        return <FoundationDashboard user={user} onLogout={handleLogout} onSessionExpired={handleSessionExpired} />;
+        return <>
+            <FoundationDashboard user={user} onLogout={handleLogout} onSessionExpired={handleSessionExpired} onOpenProfile={() => setProfileOpen(true)} />
+            <ProfileDialog open={profileOpen} user={user} onClose={() => setProfileOpen(false)} onSessionExpired={handleSessionExpired} onSaved={handleProfileSaved} />
+        </>;
     }
     if (user?.rol === 'COMPRADOR') {
-        return <BuyerDashboard user={user} onLogout={handleLogout} onSessionExpired={handleSessionExpired} />;
+        return <>
+            <BuyerDashboard user={user} onLogout={handleLogout} onSessionExpired={handleSessionExpired} onOpenProfile={() => setProfileOpen(true)} />
+            <ProfileDialog open={profileOpen} user={user} onClose={() => setProfileOpen(false)} onSessionExpired={handleSessionExpired} onSaved={handleProfileSaved} />
+        </>;
     }
 
     const countLabel = offers.length === 1
@@ -303,6 +324,7 @@ export default function App() {
                                     <span className="offer-card-copy">
                                         <strong>{offer.productoNombre || 'Oferta de alimentos'}</strong>
                                         <span>{offer.restauranteNombre || 'Restaurante'}</span>
+                                        <span className={categoryBadgeClass(offer.categoria)}>{categoryName(offer.categoria)}</span>
                                     </span>
                                     <span className="offer-card-price">{formatPrice(offer.precioUnitario)}</span>
                                 </button>

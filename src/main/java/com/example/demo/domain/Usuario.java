@@ -16,6 +16,7 @@ public class Usuario {
     private String passwordHash;
     private Rol rol;
     private boolean activo;
+    private String telefono;
 
     public Usuario(
             String nombre,
@@ -32,6 +33,17 @@ public class Usuario {
             String passwordHash,
             Rol rol,
             boolean activo) {
+        this(id, nombre, correo, passwordHash, rol, activo, null);
+    }
+
+    public Usuario(
+            Long id,
+            String nombre,
+            String correo,
+            String passwordHash,
+            Rol rol,
+            boolean activo,
+            String telefono) {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre es obligatorio");
         }
@@ -55,6 +67,9 @@ public class Usuario {
         this.passwordHash = passwordHash;
         this.rol = rol;
         this.activo = activo;
+        this.telefono = telefono == null || telefono.isBlank()
+                ? null
+                : telefono.trim();
     }
 
     public Long getId() {
@@ -79,6 +94,10 @@ public class Usuario {
 
     public boolean isActivo() {
         return activo;
+    }
+
+    public String getTelefono() {
+        return telefono;
     }
 
 }

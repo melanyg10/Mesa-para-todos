@@ -28,7 +28,8 @@ public class UsuarioAdapter implements UsuarioRepositoryPort {
                 entidad.getCorreo(),
                 entidad.getPasswordHash(),
                 entidad.getRol(),
-                entidad.isActivo());
+                entidad.isActivo(),
+                entidad.getTelefono());
     }
 
     @Override
@@ -46,7 +47,8 @@ public class UsuarioAdapter implements UsuarioRepositoryPort {
                 entidad.getCorreo(),
                 entidad.getPasswordHash(),
                 entidad.getRol(),
-                entidad.isActivo());
+                entidad.isActivo(),
+                entidad.getTelefono());
     }
 
     @Override
@@ -57,7 +59,8 @@ public class UsuarioAdapter implements UsuarioRepositoryPort {
                 usuario.getCorreo(),
                 usuario.getPasswordHash(),
                 usuario.getRol(),
-                usuario.isActivo());
+                usuario.isActivo(),
+                usuario.getTelefono());
 
         UsuarioEntity guardada = usuarioRepository.save(entidad);
 
@@ -67,6 +70,7 @@ public class UsuarioAdapter implements UsuarioRepositoryPort {
                 guardada.getCorreo(),
                 guardada.getPasswordHash(),
                 guardada.getRol(),
-                guardada.isActivo());
+                guardada.isActivo(),
+                guardada.getTelefono());
     }
 }

@@ -34,6 +34,9 @@ public class UsuarioEntity {
     @Column(nullable = false)
     private boolean activo;
 
+    @Column(length = 30)
+    private String telefono;
+
     protected UsuarioEntity() {
         // Constructor requerido por JPA
     }
@@ -45,12 +48,24 @@ public class UsuarioEntity {
             String passwordHash,
             Rol rol,
             boolean activo) {
+        this(id, nombre, correo, passwordHash, rol, activo, null);
+    }
+
+    public UsuarioEntity(
+            Long id,
+            String nombre,
+            String correo,
+            String passwordHash,
+            Rol rol,
+            boolean activo,
+            String telefono) {
         this.id = id;
         this.nombre = nombre;
         this.correo = correo;
         this.passwordHash = passwordHash;
         this.rol = rol;
         this.activo = activo;
+        this.telefono = telefono;
     }
 
     public Long getId() {
@@ -75,5 +90,9 @@ public class UsuarioEntity {
 
     public boolean isActivo() {
         return activo;
+    }
+
+    public String getTelefono() {
+        return telefono;
     }
 }
