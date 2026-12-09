@@ -42,6 +42,13 @@ public class OfertaAdapter implements OfertaRepositoryPort {
 
         @Override
         @Transactional
+        public Oferta buscarPorIdParaReservar(Long id) {
+                OfertaEntity entidad = ofertaRepository.findByIdForUpdate(id).orElse(null);
+                return entidad == null ? null : convertirADominio(entidad);
+        }
+
+        @Override
+        @Transactional
         public Oferta guardar(Oferta oferta) {
                 RestauranteEntity restaurante = restauranteRepository
                                 .findById(oferta.getRestaurante().getId())

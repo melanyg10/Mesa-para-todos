@@ -1,6 +1,7 @@
 package com.example.demo.infrastructure.adapter.in;
 
 import com.example.demo.domain.Reserva;
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 public class ReservaResponse {
@@ -19,6 +20,10 @@ public class ReservaResponse {
     private final LocalDateTime recogidaHasta;
     private final String nombreUsuario;
     private final String correoUsuario;
+    private final BigDecimal precioUnitario;
+    private final BigDecimal precioTotal;
+    private final String unidad;
+    private final String telefonoRestaurante;
 
     public ReservaResponse(
             Long reservaId,
@@ -34,7 +39,11 @@ public class ReservaResponse {
             LocalDateTime recogidaDesde,
             LocalDateTime recogidaHasta,
             String nombreUsuario,
-            String correoUsuario) {
+            String correoUsuario,
+            BigDecimal precioUnitario,
+            BigDecimal precioTotal,
+            String unidad,
+            String telefonoRestaurante) {
         this.reservaId = reservaId;
         this.ofertaId = ofertaId;
         this.usuarioId = usuarioId;
@@ -49,6 +58,10 @@ public class ReservaResponse {
         this.recogidaHasta = recogidaHasta;
         this.nombreUsuario = nombreUsuario;
         this.correoUsuario = correoUsuario;
+        this.precioUnitario = precioUnitario;
+        this.precioTotal = precioTotal;
+        this.unidad = unidad;
+        this.telefonoRestaurante = telefonoRestaurante;
     }
 
     public static ReservaResponse desde(Reserva reserva) {
@@ -66,7 +79,12 @@ public class ReservaResponse {
                 reserva.getOferta().getRecogidaDesde(),
                 reserva.getOferta().getRecogidaHasta(),
                 reserva.getUsuario().getNombre(),
-                reserva.getUsuario().getCorreo());
+                reserva.getUsuario().getCorreo(),
+                reserva.getOferta().getPrecioUnitario(),
+                reserva.getOferta().getPrecioUnitario()
+                        .multiply(BigDecimal.valueOf(reserva.getCantidad())),
+                reserva.getOferta().getUnidad(),
+                reserva.getOferta().getRestaurante().getTelefono());
     }
 
     public Long getReservaId() {
@@ -110,4 +128,12 @@ public class ReservaResponse {
     public String getNombreUsuario() { return nombreUsuario; }
 
     public String getCorreoUsuario() { return correoUsuario; }
+
+    public BigDecimal getPrecioUnitario() { return precioUnitario; }
+
+    public BigDecimal getPrecioTotal() { return precioTotal; }
+
+    public String getUnidad() { return unidad; }
+
+    public String getTelefonoRestaurante() { return telefonoRestaurante; }
 }

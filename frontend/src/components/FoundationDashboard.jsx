@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { cancelReservation, getMyReservations } from '../services/foundationService.js';
+import { cancelReservation, getMyReservations, markReservationReceived } from '../services/foundationService.js';
 import { getAvailableOffers, reserveOffer } from '../services/offerService.js';
 import { coordinatesFor, distanceInKm, formatDateTime, formatPrice } from '../utils/formatters.js';
 import { ApiError } from '../services/api.js';
 import OfferMap from './OfferMap.jsx';
 import { categoryBadgeClass, categoryName } from '../utils/categories.js';
 import EmptyState from './EmptyState.jsx';
+import { reservationStatusLabel } from '../utils/reservationStatus.js';
 
 export default function FoundationDashboard({ user, onLogout, onSessionExpired, onOpenProfile, accountType = 'FUNDACION' }) {
     const isBuyer = accountType === 'COMPRADOR';
@@ -18,6 +19,7 @@ export default function FoundationDashboard({ user, onLogout, onSessionExpired, 
     const [busyId, setBusyId] = useState(null);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
+    const [reservationConfirmation, setReservationConfirmation] = useState(null);
     const [selectedOfferId, setSelectedOfferId] = useState(null);
     const [userLocation, setUserLocation] = useState(null);
     const [locationError, setLocationError] = useState('');
@@ -50,7 +52,7 @@ export default function FoundationDashboard({ user, onLogout, onSessionExpired, 
         const secondDistance = distanceInKm(userLocation, second) ?? Number.POSITIVE_INFINITY;
         return firstDistance - secondDistance;
     }), [offers, search, category, userLocation]);
-    const confirmedReservations = reservations.filter((reservation) => reservation.estado === 'CONFIRMADA');
+    const confirmedReservations = reservations.filter((reservation) => ['CONFIRMADA', 'ENTREGADA'].includes(reservation.estado));
     const locatedOfferCount = visibleOffers.filter((offer) => coordinatesFor(offer)).length;
 
     function handleUseLocation() {
@@ -84,7 +86,8 @@ export default function FoundationDashboard({ user, onLogout, onSessionExpired, 
         setBusyId(`offer-${offer.ofertaId}`); setError(''); setMessage('');
         try {
             const reservation = await reserveOffer(offer.ofertaId, quantity);
-            setMessage(`Reserva #${reservation.reservaId} confirmada. Puedes consultar sus detalles en “Mis reservas”.`);
+            setReservationConfirmation(reservation);
+            setMessage('Tu reserva quedó confirmada. Revisa los datos de recogida:');
             form.reset(); await refresh();
         } catch (requestError) {
             if (requestError instanceof ApiError && requestError.status === 401) onSessionExpired?.();
@@ -105,6 +108,18 @@ export default function FoundationDashboard({ user, onLogout, onSessionExpired, 
         finally { setBusyId(null); }
     }
 
+    async function handleReceive(reservationId) {
+        setBusyId(`reservation-${reservationId}`); setError(''); setMessage('');
+        try {
+            await markReservationReceived(reservationId);
+            setMessage(`La reserva #${reservationId} quedó marcada como recibida.`);
+            await refresh();
+        } catch (requestError) {
+            if (requestError instanceof ApiError && requestError.status === 401) onSessionExpired?.();
+            else setError(requestError.message || 'No fue posible confirmar la recepción.');
+        } finally { setBusyId(null); }
+    }
+
     const panelName = isBuyer ? 'comprador' : 'fundación';
 
     return <div className={`restaurant-app foundation-app${isBuyer ? ' buyer-app' : ''}`}>
@@ -123,17 +138,18 @@ export default function FoundationDashboard({ user, onLogout, onSessionExpired, 
                 <div className="restaurant-heading"><div><p className="eyebrow">{isBuyer ? 'ESPACIO DEL COMPRADOR' : 'ESPACIO DE LA FUNDACIÓN'}</p><h1>{tab === 'resumen' ? `Hola, ${user.nombre}` : tab === 'ofertas' ? 'Ofertas disponibles' : isBuyer ? 'Mis compras y reservas' : 'Mis reservas'}</h1><p>{isBuyer ? 'Descubre alimentos disponibles, reserva y organiza cuándo recogerlos.' : 'Encuentra alimentos para apoyar a tu comunidad y organiza tus recogidas.'}</p></div><button className="refresh-button" type="button" onClick={refresh} disabled={loading}>↻ {loading ? 'Actualizando' : 'Actualizar'}</button></div>
                 {error && <div className="restaurant-alert error" role="alert">{error}</div>}
                 {message && <div className="restaurant-alert" role="status">{message}</div>}
+                {reservationConfirmation && <ReservationConfirmation reservation={reservationConfirmation} onClose={() => setReservationConfirmation(null)} />}
                 {tab === 'resumen' && <>
                     <div className="restaurant-stats">
                         <button className="stat-card" type="button" onClick={() => setTab('ofertas')}><span>{isBuyer ? 'Ofertas para ti' : 'Ofertas para explorar'}</span><strong>{offers.length}</strong><small>Ver ofertas disponibles</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
-                        <button className="stat-card" type="button" onClick={() => setTab('reservas')}><span>Reservas por recoger</span><strong>{confirmedReservations.length}</strong><small>Consultar mis reservas</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
+                        <button className="stat-card" type="button" onClick={() => setTab('reservas')}><span>Reservas activas</span><strong>{confirmedReservations.length}</strong><small>Por recoger o confirmar recepción</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
                         <button className="stat-card" type="button" onClick={() => setTab('ofertas')}><span>Categorías disponibles</span><strong>{categories.length}</strong><small>Explorar categorías</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
                     </div>
                     <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">{isBuyer ? 'BUENO PARA TU MESA' : 'CERCA DE TU COMUNIDAD'}</p><h2>Ofertas recientes</h2><p>Revisa disponibilidad y horarios antes de reservar.</p></div><button className="small-action" type="button" onClick={() => setTab('ofertas')}>{isBuyer ? 'Ver ofertas →' : 'Explorar todas →'}</button></div><OfferGrid offers={offers.slice(0, 3)} onReserve={handleReserve} busyId={busyId} loading={loading} /></section>
-                    <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">SEGUIMIENTO</p><h2>Reservas por recoger</h2></div><button className="small-action" type="button" onClick={() => setTab('reservas')}>Ver reservas →</button></div><ReservationList reservations={reservations.filter((reservation) => reservation.estado === 'CONFIRMADA').slice(0, 3)} offers={offers} busyId={busyId} onCancel={handleCancel} onExplore={() => setTab('ofertas')} /></section>
+                    <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">SEGUIMIENTO</p><h2>Seguimiento de reservas</h2></div><button className="small-action" type="button" onClick={() => setTab('reservas')}>Ver reservas →</button></div><ReservationList reservations={reservations.filter((reservation) => ['CONFIRMADA', 'ENTREGADA'].includes(reservation.estado)).slice(0, 3)} offers={offers} busyId={busyId} onCancel={handleCancel} onReceive={handleReceive} onExplore={() => setTab('ofertas')} /></section>
                 </>}
                 {tab === 'ofertas' && <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">RESCATA ALIMENTOS</p><h2>Explora lo disponible</h2><p>Busca por producto, restaurante o dirección y revisa el horario de recogida.</p></div></div><div className="foundation-filters"><label>Buscar<input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Ej. pan, restaurante…" /></label><label>Categoría<select value={category} onChange={(event) => setCategory(event.target.value)}><option value="TODAS">Todas las categorías</option>{categories.map((item) => <option key={item} value={item}>{CATEGORY_NAMES[item] || item}</option>)}</select></label></div><section className="offers-map-panel" aria-label="Mapa de ofertas disponibles"><div className="offers-map-heading"><div><p className="eyebrow">MAPA DE OFERTAS</p><h3>Encuentra alimentos cerca</h3><p>{userLocation ? 'Ofertas ordenadas por cercanía a tu ubicación.' : 'Explora las ofertas disponibles por ubicación.'}</p></div><button className="refresh-button" type="button" onClick={handleUseLocation}>⌖ {userLocation ? 'Actualizar ubicación' : 'Usar mi ubicación'}</button></div>{locationError && <p className="location-error" role="status">{locationError}</p>}<OfferMap offers={visibleOffers} selectedOfferId={selectedOfferId} onSelect={setSelectedOfferId} userLocation={userLocation} /><p className="offers-map-caption">{locatedOfferCount} de {visibleOffers.length} ofertas tienen ubicación en el mapa.{userLocation ? ' La distancia se calcula en este navegador.' : ' Puedes explorar el mapa sin compartir tu ubicación.'}</p></section><OfferGrid offers={visibleOffers} onReserve={handleReserve} busyId={busyId} loading={loading} onSelect={setSelectedOfferId} selectedOfferId={selectedOfferId} userLocation={userLocation} hasFilters={Boolean(search || category !== 'TODAS')} onClearFilters={() => { setSearch(''); setCategory('TODAS'); }} /></section>}
-                {tab === 'reservas' && <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">TUS ALIMENTOS RESERVADOS</p><h2>Historial de reservas</h2><p>Consulta el estado y cancela una reserva confirmada si tus planes cambian.</p></div></div><ReservationList reservations={reservations} offers={offers} busyId={busyId} onCancel={handleCancel} onExplore={() => setTab('ofertas')} /></section>}
+                {tab === 'reservas' && <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">TUS ALIMENTOS RESERVADOS</p><h2>Historial de reservas</h2><p>Consulta los detalles, cancela si tus planes cambian y confirma cuando recibas tu pedido.</p></div></div><ReservationList reservations={reservations} offers={offers} busyId={busyId} onCancel={handleCancel} onReceive={handleReceive} onExplore={() => setTab('ofertas')} /></section>}
             </main>
         </div>
     </div>;
@@ -164,7 +180,7 @@ function OfferGrid({ offers, onReserve, busyId, loading, onSelect, selectedOffer
     })}</div>;
 }
 
-function ReservationList({ reservations, offers, busyId, onCancel, onExplore }) {
+function ReservationList({ reservations, offers, busyId, onCancel, onReceive, onExplore }) {
     const offerNames = Object.fromEntries(offers.map((offer) => [offer.ofertaId, offer.productoNombre]));
     if (!reservations.length) return <EmptyState
         icon="◎"
@@ -173,5 +189,21 @@ function ReservationList({ reservations, offers, busyId, onCancel, onExplore }) 
         actionLabel="Explorar ofertas"
         onAction={onExplore}
     />;
-    return <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>Reserva</th><th>Producto y lugar</th><th>Cantidad</th><th>Estado</th><th>Creada</th><th>Vence</th><th>Acción</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservaId}><td>#{reservation.reservaId}</td><td><strong>{reservation.productoNombre || offerNames[reservation.ofertaId] || `Oferta #${reservation.ofertaId}`}</strong><small>{reservation.restauranteNombre || reservation.direccion || ''}</small></td><td>{reservation.cantidad}</td><td><span className={`status-pill ${reservation.estado?.toLowerCase()}`}>{reservation.estado}</span></td><td>{formatDateTime(reservation.creadaEn)}</td><td>{formatDateTime(reservation.expiraEn)}</td><td>{reservation.estado === 'CONFIRMADA' ? <button className="small-action danger" type="button" disabled={busyId === `reservation-${reservation.reservaId}`} onClick={() => onCancel(reservation.reservaId)}>Cancelar</button> : '—'}</td></tr>)}</tbody></table></div>;
+    return <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>Reserva</th><th>Producto y recogida</th><th>Cantidad</th><th>Total</th><th>Estado</th><th>Creada</th><th>Acción</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservaId}><td>#{reservation.reservaId}</td><td><strong>{reservation.productoNombre || offerNames[reservation.ofertaId] || `Oferta #${reservation.ofertaId}`}</strong><small>{reservation.restauranteNombre || ''} · {reservation.direccion || 'Dirección no disponible'}</small><small>{formatDateTime(reservation.recogidaDesde)} – {formatDateTime(reservation.recogidaHasta)}</small>{reservation.telefonoRestaurante && <small>Tel. <a href={`tel:${reservation.telefonoRestaurante}`}>{reservation.telefonoRestaurante}</a></small>}</td><td>{reservation.cantidad} {reservation.unidad || ''}</td><td>{formatPrice(reservation.precioTotal)}</td><td><span className={`status-pill ${reservation.estado?.toLowerCase()}`}>{reservationStatusLabel(reservation.estado)}</span></td><td>{formatDateTime(reservation.creadaEn)}</td><td>{reservation.estado === 'CONFIRMADA' ? <button className="small-action danger" type="button" disabled={busyId === `reservation-${reservation.reservaId}`} onClick={() => onCancel(reservation.reservaId)}>Cancelar</button> : reservation.estado === 'ENTREGADA' ? <button className="small-action" type="button" disabled={busyId === `reservation-${reservation.reservaId}`} onClick={() => onReceive(reservation.reservaId)}>Confirmar recibida</button> : '—'}</td></tr>)}</tbody></table></div>;
+}
+
+function ReservationConfirmation({ reservation, onClose }) {
+    return <section className="reservation-confirmation" role="status" aria-live="polite">
+        <button className="reservation-confirmation-close" type="button" onClick={onClose} aria-label="Cerrar confirmación">×</button>
+        <p className="eyebrow">RESERVA CONFIRMADA</p>
+        <h2>Reserva #{reservation.reservaId}</h2>
+        <p className="reservation-confirmation-title">{reservation.productoNombre} · {reservation.restauranteNombre}</p>
+        <div className="reservation-confirmation-grid">
+            <span>Cantidad<strong>{reservation.cantidad} {reservation.unidad || ''}</strong></span>
+            <span>Total a pagar en el restaurante<strong>{formatPrice(reservation.precioTotal)}</strong></span>
+            <span>Dirección<strong>{reservation.direccion || 'No disponible'}</strong></span>
+            <span>Horario de recogida<strong>{formatDateTime(reservation.recogidaDesde)} – {formatDateTime(reservation.recogidaHasta)}</strong></span>
+        </div>
+        {reservation.telefonoRestaurante && <a className="reservation-contact" href={`tel:${reservation.telefonoRestaurante}`}>Contactar restaurante · {reservation.telefonoRestaurante}</a>}
+    </section>;
 }

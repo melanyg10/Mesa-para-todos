@@ -8,7 +8,8 @@ public class Reserva {
         CONFIRMADA,
         CANCELADA,
         EXPIRADA,
-        ENTREGADA
+        ENTREGADA,
+        RECIBIDA
     }
 
     private Long id;
@@ -111,6 +112,15 @@ public class Reserva {
         }
 
         estado = Estado.ENTREGADA;
+    }
+
+    public void marcarComoRecibida() {
+        if (estado != Estado.ENTREGADA) {
+            throw new IllegalStateException(
+                    "Solo se puede confirmar la recepción de una reserva entregada");
+        }
+
+        estado = Estado.RECIBIDA;
     }
 
     public Long getId() {

@@ -39,7 +39,7 @@ public class PublicarOfertaService implements PublicarOfertaUseCase {
                     "La fecha actual es obligatoria");
         }
 
-        Oferta oferta = ofertaRepository.buscarPorId(ofertaId);
+        Oferta oferta = ofertaRepository.buscarPorIdParaReservar(ofertaId);
 
         if (oferta == null) {
             throw new IllegalArgumentException(

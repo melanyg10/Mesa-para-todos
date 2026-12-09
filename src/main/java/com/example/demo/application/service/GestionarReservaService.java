@@ -51,7 +51,8 @@ public class GestionarReservaService implements GestionarReservaUseCase {
                     "La reserva ya venció; debe expirar");
         }
 
-        Oferta oferta = reserva.getOferta();
+        Oferta oferta = ofertaRepository.buscarPorIdParaReservar(
+                reserva.getOferta().getId());
         if (oferta == null) {
             throw new IllegalStateException(
                     "La reserva no tiene una oferta asociada");
@@ -86,7 +87,8 @@ public class GestionarReservaService implements GestionarReservaUseCase {
         Usuario usuario = obtenerUsuarioActivo(correoUsuario);
         verificarEsPropietarioDeReserva(reserva, usuario);
 
-        Oferta oferta = reserva.getOferta();
+        Oferta oferta = ofertaRepository.buscarPorIdParaReservar(
+                reserva.getOferta().getId());
         if (oferta == null) {
             throw new IllegalStateException(
                     "La reserva no tiene una oferta asociada");
@@ -110,7 +112,8 @@ public class GestionarReservaService implements GestionarReservaUseCase {
 
         for (Long reservaId : reservaRepository.buscarIdsConfirmadasVencidas(ahora)) {
             Reserva reserva = reservaRepository.buscarPorId(reservaId);
-            Oferta oferta = reserva.getOferta();
+            Oferta oferta = ofertaRepository.buscarPorIdParaReservar(
+                    reserva.getOferta().getId());
             reserva.expirar(ahora);
             oferta.liberar(reserva.getCantidad(), ahora);
 
@@ -139,6 +142,29 @@ public class GestionarReservaService implements GestionarReservaUseCase {
         }
 
         reserva.marcarComoEntregada();
+        return reservaRepository.guardar(reserva);
+    }
+
+    @Override
+    @Transactional
+    public Reserva marcarComoRecibida(
+            Long reservaId,
+            String correoUsuario) {
+        Reserva reserva = reservaRepository.buscarPorId(reservaId);
+
+        if (reserva == null) {
+            throw new IllegalArgumentException("No se encontró la reserva");
+        }
+
+        Usuario usuario = obtenerUsuarioActivo(correoUsuario);
+        verificarEsPropietarioDeReserva(reserva, usuario);
+        if (usuario.getRol() != Usuario.Rol.COMPRADOR
+                && usuario.getRol() != Usuario.Rol.FUNDACION) {
+            throw new AccesoDenegadoException(
+                    "Solo el comprador o la fundación dueña pueden confirmar la recepción");
+        }
+
+        reserva.marcarComoRecibida();
         return reservaRepository.guardar(reserva);
     }
 

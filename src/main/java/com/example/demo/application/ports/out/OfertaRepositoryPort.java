@@ -8,6 +8,8 @@ public interface OfertaRepositoryPort {
 
     Oferta buscarPorId(Long id);
 
+    Oferta buscarPorIdParaReservar(Long id);
+
     Oferta guardar(Oferta oferta);
 
     List<Oferta> buscarDisponibles(LocalDateTime ahora);

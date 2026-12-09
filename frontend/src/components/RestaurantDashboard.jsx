@@ -8,6 +8,7 @@ import { formatDateTime, formatPrice } from '../utils/formatters.js';
 import { ApiError } from '../services/api.js';
 import { categoryBadgeClass, categoryName } from '../utils/categories.js';
 import EmptyState from './EmptyState.jsx';
+import { reservationStatusLabel } from '../utils/reservationStatus.js';
 
 const CATEGORIES = [
     ['FRUTAS_VERDURAS', 'Frutas y verduras'], ['PANADERIA', 'Panadería'], ['LACTEOS', 'Lácteos'],
@@ -49,7 +50,7 @@ export default function RestaurantDashboard({ user, onLogout, onSessionExpired, 
 
     const counts = useMemo(() => ({
         published: offers.filter((offer) => offer.estado === 'PUBLICADA').length,
-        reservations: reservations.filter((reservation) => reservation.estado === 'CONFIRMADA').length,
+        reservations: reservations.filter((reservation) => ['CONFIRMADA', 'ENTREGADA'].includes(reservation.estado)).length,
         available: offers
             .filter((offer) => offer.estado === 'PUBLICADA')
             .reduce((sum, offer) => sum + Number(offer.cantidadDisponible || 0), 0)
@@ -143,14 +144,14 @@ export default function RestaurantDashboard({ user, onLogout, onSessionExpired, 
                 {tab === 'resumen' && <>
                     <div className="restaurant-stats">
                         <button className="stat-card" type="button" onClick={() => setTab('ofertas')}><span>Ofertas publicadas</span><strong>{counts.published}</strong><small>Ver mis ofertas</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
-                        <button className="stat-card" type="button" onClick={() => setTab('reservas')}><span>Reservas pendientes</span><strong>{counts.reservations}</strong><small>Coordinar recogidas</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
+                        <button className="stat-card" type="button" onClick={() => setTab('reservas')}><span>Reservas activas</span><strong>{counts.reservations}</strong><small>Coordinar entregas y recibos</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
                         <button className="stat-card" type="button" onClick={() => setTab('ofertas')}><span>Porciones disponibles</span><strong>{counts.available}</strong><small>Revisar inventario</small><span className="stat-card-arrow" aria-hidden="true">↗</span></button>
                     </div>
                     <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">ACTIVIDAD RECIENTE</p><h2>Ofertas de tu restaurante</h2></div><button className="small-action" onClick={() => setTab('ofertas')}>Ver todas →</button></div><OfferList offers={offers.slice(0, 4)} busy={busy} onPublish={(id) => perform(() => publishOffer(id), 'Oferta publicada.')} onWithdraw={(id) => perform(() => withdrawOffer(id), 'Oferta retirada.')} onCreateOffer={goToOfferForm} /></section>
                     <section className="dashboard-card" id="crear-oferta"><div className="dashboard-card-heading"><div><p className="eyebrow">PARA EMPEZAR</p><h2>Publica una nueva oferta</h2><p>Completa los datos del alimento y define cuándo pueden recogerlo.</p></div></div><OfferForm products={products} onSubmit={submitOffer} busy={busy} onNewProduct={() => setTab('productos')} /></section>
                 </>}
                 {tab === 'ofertas' && <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">INVENTARIO PUBLICADO</p><h2>Tus ofertas</h2></div></div><OfferList offers={offers} busy={busy} onPublish={(id) => perform(() => publishOffer(id), 'Oferta publicada.')} onWithdraw={(id) => perform(() => withdrawOffer(id), 'Oferta retirada.')} onCreateOffer={goToOfferForm} /></section>}
-                {tab === 'reservas' && <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">COORDINA LA RECOGIDA</p><h2>Reservas de tus ofertas</h2><p>Marca como entregadas las reservas que ya fueron recogidas.</p></div></div><ReservationList reservations={reservations} offers={offers} busy={busy} onDeliver={(id) => perform(() => markReservationDelivered(id), 'Reserva marcada como entregada.')} onCreateOffer={goToOfferForm} /></section>}
+                {tab === 'reservas' && <section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">COORDINA LA RECOGIDA</p><h2>Reservas de tus ofertas</h2><p>Marca una reserva como entregada cuando el cliente la recoja. Luego podrá confirmar que la recibió.</p></div></div><ReservationList reservations={reservations} offers={offers} busy={busy} onDeliver={(id) => perform(() => markReservationDelivered(id), 'Reserva marcada como entregada.')} onCreateOffer={goToOfferForm} /></section>}
                 {tab === 'productos' && <><section className="dashboard-card"><div className="dashboard-card-heading"><div><p className="eyebrow">CATÁLOGO</p><h2>Productos disponibles</h2><p>Los productos asociados a ofertas no se pueden eliminar.</p></div></div>{products.length ? <div className="product-grid">{products.map((product) => <article className="product-card" key={product.id}><span>🥬</span><div><strong>{product.nombre}</strong><small>{CATEGORIES.find(([value]) => value === product.categoria)?.[1] || product.categoria}</small></div><button type="button" className="small-action danger" disabled={busy} onClick={() => {
                     if (window.confirm(`¿Eliminar “${product.nombre}” del catálogo?`)) {
                         perform(() => deleteProduct(product.id), 'Producto eliminado del catálogo.');
@@ -203,5 +204,5 @@ function ReservationList({ reservations, offers, busy, onDeliver, onCreateOffer 
         actionLabel="Crear una oferta"
         onAction={onCreateOffer}
     />;
-    return <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>Reserva</th><th>Oferta</th><th>Cliente</th><th>Cantidad</th><th>Estado</th><th>Creada</th><th>Acción</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservaId}><td>#{reservation.reservaId}</td><td><strong>{reservation.productoNombre || names[reservation.ofertaId] || `Oferta #${reservation.ofertaId}`}</strong></td><td><strong>{reservation.nombreUsuario || `Usuario #${reservation.usuarioId}`}</strong><small>{reservation.correoUsuario || ''}</small></td><td>{reservation.cantidad}</td><td><span className={`status-pill ${reservation.estado?.toLowerCase()}`}>{reservation.estado}</span></td><td>{asLocalDateTime(reservation.creadaEn)}</td><td>{reservation.estado === 'CONFIRMADA' ? <button className="small-action" disabled={busy} onClick={() => onDeliver(reservation.reservaId)}>Marcar entregada</button> : '—'}</td></tr>)}</tbody></table></div>;
+    return <div className="table-wrap"><table className="dashboard-table"><thead><tr><th>Reserva</th><th>Oferta y recogida</th><th>Cliente</th><th>Cantidad</th><th>Total</th><th>Estado</th><th>Creada</th><th>Acción</th></tr></thead><tbody>{reservations.map((reservation) => <tr key={reservation.reservaId}><td>#{reservation.reservaId}</td><td><strong>{reservation.productoNombre || names[reservation.ofertaId] || `Oferta #${reservation.ofertaId}`}</strong><small>{reservation.direccion || 'Dirección no disponible'}</small><small>{formatDateTime(reservation.recogidaDesde)} – {formatDateTime(reservation.recogidaHasta)}</small></td><td><strong>{reservation.nombreUsuario || `Usuario #${reservation.usuarioId}`}</strong><small>{reservation.correoUsuario || ''}</small></td><td>{reservation.cantidad} {reservation.unidad || ''}</td><td>{formatPrice(reservation.precioTotal)}</td><td><span className={`status-pill ${reservation.estado?.toLowerCase()}`}>{reservationStatusLabel(reservation.estado)}</span></td><td>{asLocalDateTime(reservation.creadaEn)}</td><td>{reservation.estado === 'CONFIRMADA' ? <button className="small-action" disabled={busy} onClick={() => onDeliver(reservation.reservaId)}>Marcar entregada</button> : '—'}</td></tr>)}</tbody></table></div>;
 }

@@ -88,4 +88,15 @@ public class ReservaController {
                 return ReservaResponse.desde(reserva);
         }
 
+        @PostMapping("/{reservaId}/recibida")
+        public ReservaResponse marcarComoRecibida(
+                        @PathVariable("reservaId") Long reservaId,
+                        Authentication autenticacion) {
+                Reserva reserva = gestionarReservaUseCase.marcarComoRecibida(
+                                reservaId,
+                                autenticacion.getName());
+
+                return ReservaResponse.desde(reserva);
+        }
+
 }

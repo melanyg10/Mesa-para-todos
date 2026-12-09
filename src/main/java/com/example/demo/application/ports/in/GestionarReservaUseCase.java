@@ -13,5 +13,7 @@ public interface GestionarReservaUseCase {
      void expirarVencidas(LocalDateTime ahora);
 
      Reserva marcarComoEntregada(Long reservaId, String correoUsuario);
+
+     Reserva marcarComoRecibida(Long reservaId, String correoUsuario);
     
 }

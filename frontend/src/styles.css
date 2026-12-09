@@ -1206,3 +1206,96 @@ button:active,
 .restaurant-stats .stat-card:focus-visible {
     background: linear-gradient(145deg, #fff 0%, #f2f8ef 43%, #dcebd6 100%);
 }
+
+.status-pill.recibida {
+    background: #dcefe4;
+    color: #176343;
+}
+
+.reservation-confirmation {
+    position: relative;
+    margin: 0 0 18px;
+    padding: 20px 22px;
+    border: 1px solid #b9d7bd;
+    border-radius: 16px;
+    background: linear-gradient(125deg, #e0f0dc 0%, #edf4e5 65%, #f5f0df 100%);
+    box-shadow: 0 12px 28px rgba(41, 91, 56, .08);
+}
+
+.reservation-confirmation > .eyebrow {
+    margin: 0 0 5px;
+    color: #31734b;
+}
+
+.reservation-confirmation h2 {
+    margin: 0;
+    color: #1e4834;
+    font: 800 22px/1.2 Manrope, sans-serif;
+}
+
+.reservation-confirmation-title {
+    margin: 7px 0 15px;
+    color: #4d6657;
+    font-size: 14px;
+    font-weight: 700;
+}
+
+.reservation-confirmation-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+.reservation-confirmation-grid > span {
+    display: grid;
+    gap: 4px;
+    padding: 10px 12px;
+    border: 1px solid rgba(155, 187, 153, .55);
+    border-radius: 10px;
+    background: rgba(255, 255, 255, .68);
+    color: #66746a;
+    font-size: 11px;
+}
+
+.reservation-confirmation-grid strong {
+    color: #243d30;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.reservation-contact {
+    display: inline-flex;
+    margin-top: 12px;
+    color: #246743;
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.reservation-contact:hover {
+    text-decoration: underline;
+}
+
+.reservation-confirmation-close {
+    position: absolute;
+    top: 12px;
+    right: 13px;
+    width: 30px;
+    height: 30px;
+    border: 1px solid #c9ddc8;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, .78);
+    color: #456550;
+    font-size: 20px;
+    cursor: pointer;
+}
+
+.reservation-confirmation-close:hover {
+    background: #fff;
+    transform: translateY(-1px);
+}
+
+@media (max-width: 560px) {
+    .reservation-confirmation { padding: 18px 14px; }
+    .reservation-confirmation-grid { grid-template-columns: 1fr; }
+}

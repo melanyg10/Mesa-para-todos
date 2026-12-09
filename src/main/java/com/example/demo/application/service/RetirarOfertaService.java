@@ -25,7 +25,7 @@ public class RetirarOfertaService implements RetirarOfertaUseCase {
     @Override
     @Transactional
     public Oferta retirar(Long ofertaId, String correoUsuario) {
-        Oferta oferta = ofertaRepository.buscarPorId(ofertaId);
+        Oferta oferta = ofertaRepository.buscarPorIdParaReservar(ofertaId);
 
         if (oferta == null) {
             throw new IllegalArgumentException("No se encontró la oferta");
